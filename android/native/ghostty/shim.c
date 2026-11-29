@@ -381,6 +381,26 @@ static int android_key(int code, GhosttyKey *key) {
   return 0;
 }
 
+static uint32_t android_unshifted_codepoint(int code) {
+  if (code >= 29 && code <= 54) return (uint32_t)('a' + (code - 29));
+  if (code >= 7 && code <= 16) return (uint32_t)('0' + (code - 7));
+  switch (code) {
+    case 62: return ' ';
+    case 55: return ',';
+    case 56: return '.';
+    case 68: return '`';
+    case 69: return '-';
+    case 70: return '=';
+    case 71: return '[';
+    case 72: return ']';
+    case 73: return '\\';
+    case 74: return ';';
+    case 75: return '\'';
+    case 76: return '/';
+  }
+  return 0;
+}
+
 int rp_key(RpTerminal *t, int android_keycode, int repeat, int android_meta,
            const char *utf8, size_t utf8_len, uint8_t *out, size_t capacity, size_t *len) {
   *len = 0;
@@ -401,6 +421,7 @@ int rp_key(RpTerminal *t, int android_keycode, int repeat, int android_meta,
     // It is set after the terminal's state, which resets it.
     GhosttyOptionAsAlt option_as_alt = GHOSTTY_OPTION_AS_ALT_TRUE;
     GhosttyString text = {.ptr = (const uint8_t *)utf8, .len = utf8_len};
+    uint32_t unshifted = android_unshifted_codepoint(android_keycode);
     r = ghostty_key_encoder_set_from_terminal(encoder, t->terminal);
     if (r == 0) r = ghostty_key_encoder_set(encoder, GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT, &option_as_alt);
     if (r == 0) r = ghostty_key_event_set_action(event, repeat ? GHOSTTY_KEY_ACTION_REPEAT : GHOSTTY_KEY_ACTION_PRESS);
@@ -409,6 +430,7 @@ int rp_key(RpTerminal *t, int android_keycode, int repeat, int android_meta,
     // The shift that made an uppercase letter or a symbol is part of the text, not of the chord.
     if (r == 0 && utf8_len && (mods & GHOSTTY_MODS_SHIFT)) r = ghostty_key_event_set_consumed_mods(event, GHOSTTY_MODS_SHIFT);
     if (r == 0) r = ghostty_key_event_set_utf8(event, utf8_len ? text : (GhosttyString){0});
+    if (r == 0 && unshifted) r = ghostty_key_event_set_unshifted_codepoint(event, unshifted);
     if (r == 0) r = ghostty_key_encoder_encode(encoder, event, out, capacity, len);
   }
   ghostty_key_event_free(event);

@@ -1,6 +1,9 @@
 package io.rpcx.hylapocket.ui
 
 import android.view.KeyEvent
+import io.rpcx.hylapocket.core.KeyModifiers
+import io.rpcx.hylapocket.core.Latch
+import io.rpcx.hylapocket.core.Mod
 
 /**
  * The Android key a key row's press names, or 0 for a name no key of this app's has. The names are
@@ -64,3 +67,15 @@ internal fun metaState(mods: String): Int {
     }
     return state
 }
+
+/**
+ * Soft keyboards auto-capitalize the first letter after `getTextBeforeCursor` returns empty.
+ * While `Ctrl` or `Alt` is armed without `Shift`, keep single A-Z letters lowercase so `Ctrl` + `C`
+ * or `Alt` + `B` is not sent with an unintended `Shift`.
+ */
+internal fun normalizeTypedForMods(raw: String, mods: KeyModifiers): String =
+    if ((mods[Mod.Ctrl] != Latch.Off || mods[Mod.Alt] != Latch.Off) && mods[Mod.Shift] == Latch.Off && raw.length == 1 && raw[0] in 'A'..'Z') {
+        raw.lowercase()
+    } else {
+        raw
+    }

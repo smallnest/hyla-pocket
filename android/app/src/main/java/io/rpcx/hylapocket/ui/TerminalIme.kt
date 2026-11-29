@@ -27,6 +27,9 @@ internal class TerminalImeView(context: Context) : View(context) {
     /** The pane what is typed is sent to, once the terminal has one. */
     var pane: TerminalView? = null
 
+    /** Whether a modifier on the key row (Ctrl, Alt, Shift) is armed for the next key. */
+    var hasActiveModifier: () -> Boolean = { false }
+
     /** How long after [showIme] a focus change still counts as the keyboard being wanted. */
     private var requestedUntil = 0L
 
@@ -43,6 +46,14 @@ internal class TerminalImeView(context: Context) : View(context) {
         requestedUntil = SystemClock.uptimeMillis() + IME_REQUEST_TIMEOUT_MS
         requestFocus()
         raise()
+    }
+
+    /** Clears any preedit composition and resets IME input state when a key-row modifier arms. */
+    fun clearComposing() {
+        pane?.setComposingText("")
+        if (isAttachedToWindow && isFocused) {
+            context.getSystemService(InputMethodManager::class.java)?.restartInput(this)
+        }
     }
 
     private fun raise() {
@@ -94,6 +105,13 @@ internal class TerminalImeView(context: Context) : View(context) {
         }
 
         override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean {
+            if (hasActiveModifier() && text != null && text.length == 1 && text[0].code in 0x20..0x7e) {
+                composing.setLength(0)
+                showComposing("")
+                pane?.sendText(text)
+                context.getSystemService(InputMethodManager::class.java)?.restartInput(this@TerminalImeView)
+                return true
+            }
             composing.setLength(0)
             if (text != null) composing.append(text)
             showComposing(composing.toString())

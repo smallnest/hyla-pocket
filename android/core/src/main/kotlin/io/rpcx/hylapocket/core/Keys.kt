@@ -84,10 +84,11 @@ private val SHIFTED = mapOf(
     ' ' to ' ',
 )
 
+private val UNSHIFTED = SHIFTED.entries.filter { (k, v) -> k != v }.associate { (k, v) -> v to k }
+
 /**
  * The key that types [text], when it is one key: what the phone keyboard sends while a modifier on
- * the key row is on, so C-r or Alt-b can be made from the keyboard's letters. Anything else -
- * several characters, a symbol that needs shift, an escape sequence - stays text.
+ * the key row is on, so C-r, Alt-b, Ctrl+_ or Alt-< can be made from the keyboard's keys.
  */
 fun keyPressFor(text: String): KeyPress? {
     if (text.length != 1) return null
@@ -99,6 +100,10 @@ fun keyPressFor(text: String): KeyPress? {
         // Return, Tab and Backspace print nothing; the key alone says what they are.
         '\r', '\t', '\u007f' -> PLAIN_KEYS[c]?.let { KeyPress(it, c.code) }
         else -> PLAIN_KEYS[c]?.let { KeyPress(it, c.code, text = text) }
+            ?: UNSHIFTED[c]?.let { base ->
+                val code = if (base in '0'..'9') "digit_$base" else PLAIN_KEYS[base] ?: return null
+                KeyPress(code, base.code, shifted = true, text = base.toString())
+            }
     }
 }
 

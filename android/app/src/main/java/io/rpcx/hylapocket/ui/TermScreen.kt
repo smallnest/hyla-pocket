@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,7 @@ import io.rpcx.hylapocket.core.TerminalFeed
 import io.rpcx.hylapocket.core.keyPressFor
 import io.rpcx.hylapocket.core.toProblem
 import io.rpcx.hylapocket.terminal.TerminalSession
+import io.rpcx.hylapocket.terminal.fixEncodedKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import io.rpcx.hylapocket.data.ThemeMode
@@ -155,11 +157,13 @@ internal fun TermScreen(
         // The key's bytes, as the hardware keyboard writes them: hylad has no method that takes a
         // key, only the bytes a program reads. Its encoder knows what the pane's program wants
         // (arrows as ESC [ A or ESC O A, that Ctrl+C is an interrupt), so it is the one asked.
+        val code = androidKeyCode(e.code)
+        val meta = metaState(e.mods)
+        val text = e.text.takeIf { it.isNotEmpty() }
         val bytes = termSession?.let { session ->
-            val code = androidKeyCode(e.code)
-            if (code == 0) null else session.encodeKey(code, false, metaState(e.mods), e.text.takeIf { it.isNotEmpty() })
-        }
-        if (bytes != null) {
+            if (code == 0) null else session.encodeKey(code, false, meta, text)
+        } ?: fixEncodedKey(null, code, meta, text, isKitty = { false })
+        if (bytes != null && bytes.isNotEmpty()) {
             onAct { writeBytes(bytes) }
         } else {
             onAct { sendKey(e.code, mods = e.mods, text = e.text, codepoint = e.codepoint, consumedMods = e.consumedMods) }
@@ -173,11 +177,14 @@ internal fun TermScreen(
      */
     fun typed(bytes: ByteArray, flushFirst: () -> Unit): Boolean {
         if (!mods.any) return false
-        val key = keyPressFor(String(bytes, Charsets.UTF_8)) ?: return false
+        val text = normalizeTypedForMods(String(bytes, Charsets.UTF_8), mods)
+        val key = keyPressFor(text) ?: return false
         flushFirst()
         press(key)
         return true
     }
+
+    SideEffect { keyboard?.hasActiveModifier = { mods.any } }
 
     // Typing goes straight to the terminal, as it does on the desktop: the keyboard key raises the
     // IME for the pane, and the key row stays above it. There is no composer between them.
@@ -264,7 +271,11 @@ internal fun TermScreen(
             mods = mods,
             busy = status?.state == "working" || status?.state == "blocked",
             imeUp = imeShown(),
-            onMod = { mods = mods.tap(it, SystemClock.uptimeMillis()) },
+            onMod = {
+                val next = mods.tap(it, SystemClock.uptimeMillis())
+                if (!mods.any && next.any) keyboard?.clearComposing()
+                mods = next
+            },
             onKey = { key, own -> press(key, own) },
             onNewLine = { press(KeyPress("enter", 0), "shift") },
             onPaste = {

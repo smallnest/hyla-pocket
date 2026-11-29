@@ -3,7 +3,10 @@ package io.rpcx.hylapocket.ui
 import android.view.KeyEvent
 import io.rpcx.hylapocket.core.KeyModifiers
 import io.rpcx.hylapocket.core.KeyPress
+import io.rpcx.hylapocket.core.Mod
+import io.rpcx.hylapocket.core.keyPressFor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class KeyCodesTest {
@@ -62,5 +65,54 @@ class KeyCodesTest {
         assertEquals("~", tilde.text)
         assertEquals("shift", tilde.mods)
         assertEquals("shift", tilde.consumedMods)
+    }
+
+    @Test
+    fun normalizeTypedForModsLowercasesAutoCapWhenCtrlOrAltArmedWithoutShift() {
+        val ctrlOnly = KeyModifiers().tap(Mod.Ctrl, 0L)
+        assertEquals("c", normalizeTypedForMods("C", ctrlOnly))
+
+        val ctrlAndShift = ctrlOnly.tap(Mod.Shift, 0L)
+        assertEquals("C", normalizeTypedForMods("C", ctrlAndShift))
+
+        val altOnly = KeyModifiers().tap(Mod.Alt, 0L)
+        assertEquals("b", normalizeTypedForMods("B", altOnly))
+
+        val altAndShift = altOnly.tap(Mod.Shift, 0L)
+        assertEquals("B", normalizeTypedForMods("B", altAndShift))
+
+        val shiftOnly = KeyModifiers().tap(Mod.Shift, 0L)
+        assertEquals("B", normalizeTypedForMods("B", shiftOnly))
+    }
+
+    @Test
+    fun keyPressForSupportsShiftedSymbolsForCtrlAndAltChords() {
+        val underscore = keyPressFor("_")
+        assertNotNull(underscore)
+        val ctrlUnderscore = KeyModifiers().tap(Mod.Ctrl, 0L).event(underscore!!)
+        assertEquals("minus", ctrlUnderscore.code)
+        assertEquals("_", ctrlUnderscore.text)
+        assertEquals("shift+ctrl", ctrlUnderscore.mods)
+
+        val caret = keyPressFor("^")
+        assertNotNull(caret)
+        val ctrlCaret = KeyModifiers().tap(Mod.Ctrl, 0L).event(caret!!)
+        assertEquals("digit_6", ctrlCaret.code)
+        assertEquals("^", ctrlCaret.text)
+        assertEquals("shift+ctrl", ctrlCaret.mods)
+
+        val atSign = keyPressFor("@")
+        assertNotNull(atSign)
+        val ctrlAt = KeyModifiers().tap(Mod.Ctrl, 0L).event(atSign!!)
+        assertEquals("digit_2", ctrlAt.code)
+        assertEquals("@", ctrlAt.text)
+        assertEquals("shift+ctrl", ctrlAt.mods)
+
+        val lessThan = keyPressFor("<")
+        assertNotNull(lessThan)
+        val altLess = KeyModifiers().tap(Mod.Alt, 0L).event(lessThan!!)
+        assertEquals("comma", altLess.code)
+        assertEquals("<", altLess.text)
+        assertEquals("shift+alt", altLess.mods)
     }
 }
