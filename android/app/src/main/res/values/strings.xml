@@ -56,10 +56,17 @@ Then add its address and that secret here.</string>
     <string name="pane_reading">Reading the pane…</string>
     <string name="pane_no_picture">Nothing yet from the pane</string>
     <string name="key_escape">Esc</string>
-    <string name="key_ctrl">Control</string>
+    <string name="key_ctrl">Ctrl</string>
+    <string name="key_alt">Alt</string>
+    <string name="key_shift">Shift</string>
     <string name="key_tab">Tab</string>
-    <string name="key_ctrl_c">Control C</string>
+    <string name="key_ctrl_c">Ctrl+C</string>
     <string name="key_paste">Paste</string>
+    <string name="key_home">Home</string>
+    <string name="key_end">End</string>
+    <string name="key_page_up">PgUp</string>
+    <string name="key_page_down">PgDn</string>
+    <string name="key_delete">Del</string>
     <string name="key_up">Up</string>
     <string name="key_down">Down</string>
     <string name="key_left">Left</string>
@@ -128,8 +135,6 @@ Then add its address and that secret here.</string>
         <item quantity="other">%d sessions</item>
     </plurals>
     <string name="host_not_connected">Not connected</string>
-    <string name="key_arrows">Arrows</string>
-    <string name="arrows_pinned">Arrows stay</string>
     <string name="terminal_size_smaller">A−</string>
     <string name="terminal_size_larger">A+</string>
     <string name="terminal_size_value">%d pt</string>

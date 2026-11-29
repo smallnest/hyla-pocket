@@ -250,7 +250,7 @@ internal fun TermScreen(
             }
         }
         if (panes.size > 1) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                 PaneBar(
                     tab = tab,
                     focused = focused,

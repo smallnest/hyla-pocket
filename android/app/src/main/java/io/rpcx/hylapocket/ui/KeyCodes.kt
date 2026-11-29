@@ -15,10 +15,10 @@ internal fun androidKeyCode(name: String): Int = when (name) {
     "delete" -> KeyEvent.KEYCODE_FORWARD_DEL
     "insert" -> KeyEvent.KEYCODE_INSERT
     "space" -> KeyEvent.KEYCODE_SPACE
-    "up" -> KeyEvent.KEYCODE_DPAD_UP
-    "down" -> KeyEvent.KEYCODE_DPAD_DOWN
-    "left" -> KeyEvent.KEYCODE_DPAD_LEFT
-    "right" -> KeyEvent.KEYCODE_DPAD_RIGHT
+    "up", "arrow_up" -> KeyEvent.KEYCODE_DPAD_UP
+    "down", "arrow_down" -> KeyEvent.KEYCODE_DPAD_DOWN
+    "left", "arrow_left" -> KeyEvent.KEYCODE_DPAD_LEFT
+    "right", "arrow_right" -> KeyEvent.KEYCODE_DPAD_RIGHT
     "home" -> KeyEvent.KEYCODE_MOVE_HOME
     "end" -> KeyEvent.KEYCODE_MOVE_END
     "page_up" -> KeyEvent.KEYCODE_PAGE_UP
